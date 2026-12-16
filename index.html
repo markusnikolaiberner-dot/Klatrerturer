@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Klatreturer</title>
+<meta name="description" content="Sommerens klatreturer – fjell, klatreturer og hoteller på topografisk Norgeskart, med værvarsel fra met.no.">
+<meta name="theme-color" content="#12303f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klatreturer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--top:#12303f;--panel:light-dark(#ffffff,#141e25);--ink:light-dark(#16232b,#e8edf0);--mute:light-dark(#5d6f79,#93a4ae);--line:light-dark(#e2e6e8,#26333c);--soft:light-dark(#f2f0ea,#1d2a33);--field:light-dark(#fafaf8,#0f181e);--acc:#e4572e;--done:light-dark(#2d4654,#9fb7c4);--hot:#1f6fb2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--top);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{background:var(--top);color:#fff;padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header h1{font-size:28px;flex:1}
+.stat{font-size:13px;color:#b9cdd7;text-align:right;line-height:1.25}
+.stat b{color:#fff;font-size:17px}
+#meny{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1}
+#main{position:relative}
+#map{position:absolute;inset:0;background:#dfe7ea}
+.leaflet-container{font:inherit}
+.leaflet-control-zoom{display:none}
+.leaflet-control-attribution{font-size:11px}
+.pin{width:30px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.pin.sel{transform:scale(1.35)}
+#hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:900;background:var(--acc);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:15px;display:none;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+#hint button{background:rgba(255,255,255,.22);border:0;border-radius:999px;padding:4px 12px;color:#fff}
+#add{position:absolute;z-index:800;right:16px;bottom:calc(var(--sheet,42vh) + 16px);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:0 20px;height:52px;font-weight:600;font-size:16px;box-shadow:0 6px 18px rgba(228,87,46,.45)}
+#lag{position:absolute;z-index:800;left:12px;bottom:calc(var(--sheet,42vh) + 16px);display:flex;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#lag button{border:0;background:var(--panel);color:var(--mute);padding:0 12px;height:40px;font-size:14px;font-weight:600}
+#lag button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+
+#sheet{position:absolute;z-index:850;left:0;right:0;bottom:0;height:var(--sheet,42vh);background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;transition:height .25s;padding-bottom:env(safe-area-inset-bottom)}
+#grab{border:0;background:none;padding:12px 16px 6px;display:flex;align-items:center;gap:10px;width:100%;text-align:left;position:relative}
+#grab::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
+#grab h2{font-size:22px;flex:1;padding-top:4px}
+#cnt{font-size:13px;color:var(--mute)}
+#tabs{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
+#tabs button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;color:var(--mute)}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#q{flex:1 1 120px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:36px;font-size:16px;background:none}
+#list{list-style:none;margin:0;padding:0 8px 12px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+#list li{display:flex;gap:12px;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer}
+#list li.sel,#list li:hover{background:var(--soft)}
+#list svg{flex:none;width:28px;height:28px}
+#list .t{flex:1}
+#list .n{font-weight:600;display:block}
+#list .m{font-size:13px;color:var(--mute)}
+#list li.done .n{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--acc)}
+#list .empty{color:var(--mute);cursor:default;display:block;padding:16px 8px}
+@media (min-width:860px){
+ #sheet{left:auto;top:16px;right:16px;bottom:16px;width:360px;height:auto;border-radius:18px}
+ #grab{pointer-events:none}#grab::before{display:none}
+ #add{right:392px;bottom:28px}#lag{bottom:28px}
+}
+
+.ovl{position:absolute;inset:0;z-index:1000;background:rgba(10,20,26,.45);display:none;align-items:flex-end;justify-content:center}
+.ovl.open{display:flex}
+.ovl form,.ovl .box{background:var(--panel);width:min(540px,100%);max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+@media (min-width:600px){.ovl{align-items:center}.ovl form,.ovl .box{border-radius:18px}}
+.ovl h2{font-size:28px}
+.ovl label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.ovl input,.ovl select,.ovl textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--field);min-height:44px;width:100%}
+.ovl textarea{min-height:84px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:none;min-height:44px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#dlg.hotell .tur{display:none}
+.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.links a{color:var(--acc);font-weight:600}
+.acts{display:flex;gap:10px;margin-top:4px}
+.acts button,.box button{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:600}
+#ok{flex:1;background:var(--acc);color:#fff}
+.ghost{background:var(--soft)}
+#del{background:none;color:var(--acc);border:1px solid var(--line)!important}
+#err{color:var(--acc);font-size:14px}
+
+#vaer{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+#vaer h3{font-size:20px}
+#vaer .v{display:grid;grid-template-columns:5.5em 3em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px}
+#vaer .v b{font-size:17px}
+#vaer .v .tx{color:var(--mute)}
+#vaer small{color:var(--mute);font-size:12px}
+.box p{margin:0;color:var(--mute);font-size:14px}
+.box .acts{flex-wrap:wrap}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:1100;background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>Klatreturer</h1><div class="stat" id="stat"></div><button id="meny" type="button" aria-label="Meny">⋯</button></header>
+<div id="main">
+<div id="map" role="application" aria-label="Kart over Norge"></div>
+<div id="hint"><span>Trykk i kartet der turen er</span><button id="hintX" type="button">Avbryt</button></div>
+<div id="lag"><button type="button" data-l="topo" aria-pressed="true">Topo</button><button type="button" data-l="foto" aria-pressed="false">Flyfoto</button></div>
+<button id="add" type="button">+ Ny tur</button>
+<div id="toast"></div>
+
+<section id="sheet" aria-label="Turliste">
+<button id="grab" type="button" aria-expanded="true"><h2>Turene mine</h2><span id="cnt"></span></button>
+<div id="tabs"><button type="button" data-f="alle" aria-pressed="true">Alle</button><button type="button" data-f="plan" aria-pressed="false">Planlagt</button><button type="button" data-f="gjort" aria-pressed="false">Gått</button><button type="button" data-f="hotell" aria-pressed="false">Hoteller</button><input id="q" type="search" placeholder="Søk" aria-label="Søk i turer"></div>
+<ul id="list"></ul>
+</section>
+
+<div id="dlg" class="ovl" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+<form id="frm" novalidate>
+<h2 id="dlgT">Ny tur</h2>
+<label>Navn<input id="fNavn" placeholder="F.eks. Store Skagastølstind" autocomplete="off"></label>
+<div class="row">
+<label class="tur">Høyde (moh)<input id="fH" inputmode="numeric" placeholder="2405"></label>
+<label>Type<select id="fType"><option>Fottur</option><option>Topptur</option><option>Klatring</option><option>Scrambling</option><option>Via ferrata</option><option>Bre</option><option>Hotell</option></select></label>
+</div>
+<div class="row">
+<label class="tur">Grad<input id="fGrad" placeholder="F.eks. 3, 5-, T4"></label>
+<label><span id="datoL">Ønsket dato</span><input id="fDato" type="date"></label>
+</div>
+<label class="tur">Status</label>
+<div class="seg tur" id="fStat"><button type="button" data-s="plan" aria-pressed="true">Planlagt</button><button type="button" data-s="gjort" aria-pressed="false">Gått</button></div>
+<div id="vaer" hidden></div>
+<label>Notat<textarea id="fNotat" placeholder="Rute, utstyr, hvem som blir med …"></textarea></label>
+<div class="row">
+<label>Breddegrad<input id="fLat" inputmode="decimal"></label>
+<label>Lengdegrad<input id="fLon" inputmode="decimal"></label>
+</div>
+<div class="links" id="fLinks"></div>
+<div id="err"></div>
+<div class="acts"><button type="button" id="del">Slett</button><button type="button" id="cancel" class="ghost">Avbryt</button><button type="submit" id="ok">Lagre</button></div>
+</form>
+</div>
+
+<div id="menyDlg" class="ovl" role="dialog" aria-modal="true" aria-labelledby="menyT">
+<div class="box">
+<h2 id="menyT">Sikkerhetskopi</h2>
+<p>Turene lagres på denne telefonen. Last ned en kopi av og til, eller for å flytte turene til en annen enhet.</p>
+<div class="acts"><button type="button" id="exp" class="ghost">Last ned kopi</button><button type="button" id="imp" class="ghost">Hent fra fil</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
+<p>Kart © Kartverket. Værvarsel fra Meteorologisk institutt (met.no).</p>
+<div class="acts"><button type="button" id="menyX" class="ghost">Lukk</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="turer.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='klatreturer.v1';
+let turer,filt='alle',sel=null,edit=null,placing=false,markers={};
+
+/* ---------- lagring ---------- */
+try{turer=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+if(!Array.isArray(turer))turer=(window.STARTTURER||[]).map(t=>({...t}));
+const lagreAlt=()=>{try{localStorage.setItem(LS,JSON.stringify(turer))}catch(e){toast('Kunne ikke lagre')}};
+lagreAlt();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
+
+/* ---------- kart ---------- */
+const map=L.map('map',{zoomControl:false,minZoom:4,maxZoom:17,maxBounds:[[52,-8],[74,40]]}).fitBounds([[57.8,4.5],[71.2,31.2]]);
+const kv=l=>`https://cache.kartverket.no/v1/service?layer=${l}&style=default&tilematrixset=webmercator&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix={z}&TileCol={x}&TileRow={y}`;
+const kvRest=l=>`https://cache.kartverket.no/v1/wmts/1.0.0/${l}/default/webmercator/{z}/{y}/{x}.png`;
+const topo=L.tileLayer(kv('topo'),{maxZoom:17,attribution:'© <a href="https://www.kartverket.no">Kartverket</a>'}).addTo(map);
+let ok=0,feil=0,byttet=false;
+topo.on('tileload',()=>ok++);
+topo.on('tileerror',()=>{if(++feil>6&&!ok&&!byttet){byttet=true;topo.setUrl(kvRest('topo'))}});
+const foto=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:17,attribution:'Flyfoto © Esri'});
+$('lag').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.l==='foto';if(f){map.removeLayer(topo);foto.addTo(map)}else{map.removeLayer(foto);topo.addTo(map)}document.querySelectorAll('#lag button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+const fjell=d=>`<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 L28 26 H2 Z" fill="${d?'#2d4654':'#e4572e'}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>${d?'<path d="M9.5 18 l4 4 l7-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M15 3 L19.5 11 L17 10 L15 12 L13 10 L10.5 11 Z" fill="#fff"/>'}</svg>`;
+const seng='<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" rx="6" fill="#1f6fb2" stroke="#fff" stroke-width="2"/><path d="M8 20V10M8 17h14v3M8 15h14v2M14 12.5h6a2 2 0 0 1 2 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="13" r="1.6" fill="#fff"/></svg>';
+const isH=t=>t.type==='Hotell';
+const pin=t=>isH(t)?seng:fjell(t.status==='gjort');
+const icon=(t,s)=>L.divIcon({className:'',html:`<div class="pin${s?' sel':''}">${pin(t)}</div>`,iconSize:[30,30],iconAnchor:[15,26]});
+
+/* ---------- liste ---------- */
+const mnd=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+const dato=d=>{const[y,m,dd]=d.split('-');return +dd+'. '+mnd[+m-1]};
+function render(){
+ Object.values(markers).forEach(m=>m.remove());markers={};
+ turer.forEach(t=>{if(isFinite(t.lat)&&isFinite(t.lon)){const m=L.marker([t.lat,t.lon],{icon:icon(t,t.id===sel),title:t.navn,zIndexOffset:t.id===sel?1000:0}).addTo(map);m.on('click',()=>velg(t.id,true));markers[t.id]=m}});
+ const q=$('q').value.trim().toLowerCase();
+ const vis=turer.filter(t=>(filt==='alle'||(filt==='hotell'?isH(t):!isH(t)&&t.status===filt))&&(!q||(t.navn+' '+(t.notat||'')+' '+(t.type||'')).toLowerCase().includes(q)))
+  .sort((a,b)=>isH(a)-isH(b)||(a.status==='gjort')-(b.status==='gjort')||(a.dato||'9').localeCompare(b.dato||'9')||a.navn.localeCompare(b.navn,'no'));
+ const tt=turer.filter(t=>!isH(t)),g=tt.filter(t=>t.status==='gjort').length;
+ $('stat').innerHTML=`<b>${g}</b> av <b>${tt.length}</b><br>gått`;
+ $('cnt').textContent=tt.length?`${tt.length-g} igjen`:'';
+ $('list').innerHTML=vis.length?vis.map(t=>`<li data-id="${esc(t.id)}" class="${!isH(t)&&t.status==='gjort'?'done':''}${t.id===sel?' sel':''}" tabindex="0">${pin(t)}<span class="t"><span class="n">${esc(t.navn)}</span><span class="m">${[t.hoyde?esc(t.hoyde)+' moh':'',esc(t.type||''),t.grad?'gr. '+esc(t.grad):'',t.dato?dato(t.dato):''].filter(Boolean).join(' · ')}</span></span></li>`).join('')
+  :`<li class="empty">${turer.length?'Ingen turer passer filteret.':'Ingen turer ennå. Trykk «+ Ny tur» og så i kartet.'}</li>`;
+}
+function velg(id,open){
+ sel=id;render();const t=turer.find(x=>x.id===id);if(!t)return;
+ map.flyTo([t.lat,t.lon],Math.max(map.getZoom(),11),{duration:.7});
+ const li=document.querySelector(`#list li[data-id="${CSS.escape(id)}"]`);li&&li.scrollIntoView({block:'nearest'});
+ if(open)skjema(t);
+}
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(!li)return;const id=li.dataset.id;if(sel===id)skjema(turer.find(t=>t.id===id));else velg(id,false)});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('li[data-id]');li&&skjema(turer.find(t=>t.id===li.dataset.id))}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('q').addEventListener('input',render);
+$('grab').addEventListener('click',()=>{const min=!$('sheet').classList.toggle('min')?false:true;$('grab').setAttribute('aria-expanded',!min);document.documentElement.style.setProperty('--sheet',min?'76px':'42vh')});
+
+/* ---------- legg til ---------- */
+const plass=on=>{placing=on;$('hint').style.display=on?'flex':'none';$('add').style.display=on?'none':'';map.getContainer().style.cursor=on?'crosshair':''};
+$('add').addEventListener('click',()=>plass(true));
+$('hintX').addEventListener('click',()=>plass(false));
+map.on('click',e=>{if(!placing)return;plass(false);skjema(null,e.latlng)});
+
+/* ---------- vær ---------- */
+const symTx=s=>{s=s||'';return s.includes('thunder')?'Torden':s.includes('sleet')?'Sludd':s.includes('snow')?(s.includes('showers')?'Snøbyger':'Snø'):s.includes('rain')?(s.includes('heavy')?'Kraftig regn':s.includes('showers')?'Regnbyger':s.includes('light')?'Lett regn':'Regn'):s.includes('fog')?'Tåke':s.startsWith('clearsky')?'Klarvær':s.startsWith('fair')?'Lettskyet':s.startsWith('partlycloudy')?'Delvis skyet':s.startsWith('cloudy')?'Skyet':''};
+const dag=['søn','man','tir','ons','tor','fre','lør'];
+let vReq=0;
+async function vaer(t){
+ const v=$('vaer');const id=++vReq;
+ if(!t||!isFinite(t.lat)){v.hidden=true;return}
+ v.hidden=false;v.innerHTML='<h3>Værvarsel</h3><small>Henter fra met.no …</small>';
+ const h=parseInt(t.hoyde);
+ const url=`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+t.lat).toFixed(4)}&lon=${(+t.lon).toFixed(4)}${isFinite(h)?'&altitude='+h:''}`;
+ try{
+  const r=await fetch(url);if(!r.ok)throw 0;const j=await r.json();if(id!==vReq)return;
+  const ts=j.properties.timeseries;
+  const rader=[];const sett=new Set();
+  const naa=ts[0];rader.push(['Nå',naa]);
+  for(const p of ts){const d=new Date(p.time);const k=d.toDateString();if(d.getHours()>=12&&d.getHours()<=14&&!sett.has(k)&&rader.length<6){sett.add(k);rader.push([dag[d.getDay()]+' '+d.getDate()+'.',p])}}
+  v.innerHTML=`<h3>Værvarsel${isFinite(h)?' på '+h+' moh':''}</h3>`+rader.map(([n,p])=>{const i=p.data.instant.details,nx=p.data.next_6_hours||p.data.next_1_hours||{};const mm=nx.details?.precipitation_amount;return `<div class="v"><span>${esc(n)}</span><b>${Math.round(i.air_temperature)}°</b><span class="tx">${esc(symTx(nx.summary?.symbol_code))}${mm?' · '+String(mm).replace('.',',')+' mm':''}</span><span>${Math.round(i.wind_speed)} m/s</span></div>`}).join('')+`<small>Kl. 12–14 hver dag. Kilde: met.no</small>`;
+ }catch(e){if(id!==vReq)return;v.innerHTML='<h3>Værvarsel</h3><small>Fikk ikke hentet været. Sjekk nettforbindelsen, eller bruk Yr-lenken under.</small>'}
+}
+
+/* ---------- skjema ---------- */
+function utm33(lat,lon){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),L0=15*Math.PI/180,p=lat*Math.PI/180,l=lon*Math.PI/180,N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2,A=Math.cos(p)*(l-L0),M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));return[Math.round(500000+k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)),Math.round(k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720)))]}
+function lenker(lat,lon){
+ if(!isFinite(lat)||!isFinite(lon)){$('fLinks').innerHTML='';return}
+ const[E,N]=utm33(lat,lon);
+ $('fLinks').innerHTML=`<a href="https://norgeskart.no/#!?project=norgeskart&layers=1002&zoom=13&lat=${N}&lon=${E}&markerLat=${N}&markerLon=${E}" target="_blank" rel="noopener">Norgeskart ↗</a><a href="https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/${lat.toFixed(4)},${lon.toFixed(4)}" target="_blank" rel="noopener">Yr ↗</a><a href="https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(5)},${lon.toFixed(5)}" target="_blank" rel="noopener">Veibeskrivelse ↗</a>`;
+}
+let fStatus='plan';
+const setStat=s=>{fStatus=s;document.querySelectorAll('#fStat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))};
+$('fStat').addEventListener('click',e=>{const b=e.target.closest('button');b&&setStat(b.dataset.s)});
+function hMode(){const h=$('fType').value==='Hotell';$('dlg').classList.toggle('hotell',h);$('datoL').textContent=h?'Dato':'Ønsket dato'}
+$('fType').addEventListener('change',hMode);
+function skjema(t,ll){
+ edit=t||null;
+ $('dlgT').textContent=t?t.navn:'Ny tur';
+ $('fNavn').value=t?.navn||'';$('fH').value=t?.hoyde||'';$('fType').value=t?.type||'Topptur';$('fGrad').value=t?.grad||'';$('fDato').value=t?.dato||'';$('fNotat').value=t?.notat||'';
+ const lat=t?t.lat:ll.lat,lon=t?t.lon:ll.lng;
+ $('fLat').value=(+lat).toFixed(5);$('fLon').value=(+lon).toFixed(5);lenker(+lat,+lon);
+ setStat(t?.status||'plan');hMode();$('del').style.display=t?'':'none';$('err').textContent='';
+ vaer(t);
+ $('dlg').classList.add('open');$('frm').scrollTop=0;
+}
+const lukk=()=>{$('dlg').classList.remove('open');vReq++};
+$('cancel').addEventListener('click',lukk);
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))lukk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){lukk();plass(false);$('menyDlg').classList.remove('open')}});
+const tall=v=>parseFloat(String(v).replace(',','.'));
+['fLat','fLon'].forEach(i=>$(i).addEventListener('input',()=>lenker(tall($('fLat').value),tall($('fLon').value))));
+let slettKlar=false;
+$('del').addEventListener('click',()=>{
+ if(!edit)return;
+ if(!slettKlar){slettKlar=true;$('del').textContent='Trykk igjen for å slette';setTimeout(()=>{slettKlar=false;$('del').textContent='Slett'},3000);return}
+ slettKlar=false;$('del').textContent='Slett';const id=edit.id;lukk();sel=null;
+ turer=turer.filter(t=>t.id!==id);lagreAlt();render();toast('Slettet');
+});
+$('frm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const navn=$('fNavn').value.trim(),lat=tall($('fLat').value),lon=tall($('fLon').value);
+ if(!navn){$('err').textContent='Gi turen et navn.';$('fNavn').focus();return}
+ if(!(lat>=55&&lat<=81&&lon>=-10&&lon<=35)){$('err').textContent='Sjekk koordinatene.';return}
+ const t={...(edit||{}),id:edit?.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),navn,lat,lon,hoyde:$('fH').value.trim(),type:$('fType').value,grad:$('fGrad').value.trim(),dato:$('fDato').value,status:fStatus,notat:$('fNotat').value.trim()};
+ const i=turer.findIndex(x=>x.id===t.id);if(i>=0)turer[i]=t;else turer.push(t);
+ lagreAlt();lukk();sel=t.id;render();toast('Lagret');map.flyTo([lat,lon],Math.max(map.getZoom(),11),{duration:.6});
+});
+
+/* ---------- meny: eksport/import ---------- */
+$('meny').addEventListener('click',()=>$('menyDlg').classList.add('open'));
+$('menyX').addEventListener('click',()=>$('menyDlg').classList.remove('open'));
+$('menyDlg').addEventListener('click',e=>{if(e.target===$('menyDlg'))$('menyDlg').classList.remove('open')});
+$('exp').addEventListener('click',async()=>{
+ const d=new Date(),navn=`klatreturer-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ const fil=new File([JSON.stringify(turer,null,1)],navn,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[fil]})){await navigator.share({files:[fil]});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(fil);a.download=navn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+});
+$('imp').addEventListener('click',()=>$('impF').click());
+$('impF').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;
+  const ok=d.filter(t=>t&&t.id&&t.navn&&isFinite(t.lat)&&isFinite(t.lon));
+  ok.forEach(t=>{const i=turer.findIndex(x=>x.id===t.id);if(i>=0)turer[i]=t;else turer.push(t)});
+  lagreAlt();render();$('menyDlg').classList.remove('open');toast(`Hentet ${ok.length} turer`);
+ }catch(err){toast('Fant ingen turer i filen')}
+ e.target.value='';
+});
+
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
