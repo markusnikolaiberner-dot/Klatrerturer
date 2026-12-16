@@ -93,6 +93,15 @@ header h1{font-size:28px;flex:1}
 #del{background:none;color:var(--acc);border:1px solid var(--line)!important}
 #err{color:var(--acc);font-size:14px}
 
+#bilde{margin:0;display:grid;gap:6px}
+#bilde .ramme{position:relative;border-radius:14px;overflow:hidden;background:var(--soft);aspect-ratio:4/3}
+#bilde img{width:100%;height:100%;object-fit:cover;display:block}
+#bilde .tom{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:16px;text-align:center}
+#bilde [hidden]{display:none!important}
+#bilde figcaption{font-size:12px;color:var(--mute);line-height:1.4}
+#bilde figcaption a{color:var(--mute)}
+.bknapp{display:flex;gap:8px;flex-wrap:wrap}
+.bknapp button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;padding:0 14px;font-size:14px;font-weight:600;color:var(--ink)}
 #vaer{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
 #vaer h3{font-size:20px}
 #vaer .v{display:grid;grid-template-columns:5.5em 3em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px}
@@ -123,6 +132,8 @@ header h1{font-size:28px;flex:1}
 <div id="dlg" class="ovl" role="dialog" aria-modal="true" aria-labelledby="dlgT">
 <form id="frm" novalidate>
 <h2 id="dlgT">Ny tur</h2>
+<figure id="bilde" hidden><div class="ramme"><img id="bImg" alt=""><div class="tom" id="bTom"></div></div><figcaption id="bTxt"></figcaption>
+<div class="bknapp"><button type="button" id="bEget">Legg til eget bilde</button><button type="button" id="bFjern" hidden>Fjern eget bilde</button><input type="file" id="bFil" accept="image/*" hidden></div></figure>
 <label>Navn<input id="fNavn" placeholder="F.eks. Store Skagastølstind" autocomplete="off"></label>
 <div class="row">
 <label class="tur">Høyde (moh)<input id="fH" inputmode="numeric" placeholder="2405"></label>
@@ -258,6 +269,70 @@ const setStat=s=>{fStatus=s;document.querySelectorAll('#fStat button').forEach(b
 $('fStat').addEventListener('click',e=>{const b=e.target.closest('button');b&&setStat(b.dataset.s)});
 function hMode(){const h=$('fType').value==='Hotell';$('dlg').classList.toggle('hotell',h);$('datoL').textContent=h?'Dato':'Ønsket dato'}
 $('fType').addEventListener('change',hMode);
+/* ---------- bilder ---------- */
+const idb=new Promise((ok,nei)=>{try{const r=indexedDB.open('klatreturer',1);r.onupgradeneeded=()=>r.result.createObjectStore('bilder');r.onsuccess=()=>ok(r.result);r.onerror=()=>nei(r.error)}catch(e){nei(e)}});
+const idbOp=(m,...a)=>idb.then(db=>new Promise((ok,nei)=>{const tx=db.transaction('bilder',m==='get'?'readonly':'readwrite');const r=tx.objectStore('bilder')[m](...a);r.onsuccess=()=>ok(r.result);r.onerror=()=>nei(r.error)}));
+const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-zæøå0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const wq=(host,p)=>fetch(`https://${host}/w/api.php?`+new URLSearchParams({...p,format:'json',origin:'*'})).then(r=>{if(!r.ok)throw 0;return r.json()});
+const avst=(a1,o1,a2,o2)=>{const r=Math.PI/180,x=(o2-o1)*r*Math.cos((a1+a2)/2*r),y=(a2-a1)*r;return Math.hypot(x,y)*6371};
+async function finnArtikkel(t,host){
+ const n=norm(t.navn);
+ const treff=tittel=>{const x=norm(tittel);return x===n||(x.length>3&&(x.includes(n)||n.includes(x)))};
+ const g=await wq(host,{action:'query',list:'geosearch',gscoord:t.lat+'|'+t.lon,gsradius:3000,gslimit:30});
+ const gt=(g.query?.geosearch||[]).find(a=>treff(a.title));
+ if(gt)return gt.title;
+ const s=await wq(host,{action:'query',generator:'search',gsrsearch:t.navn.replace(/\(.*?\)/g,''),gsrlimit:5,prop:'coordinates'});
+ const sider=Object.values(s.query?.pages||{}).sort((a,b)=>a.index-b.index);
+ const st=sider.find(p=>p.coordinates&&avst(t.lat,t.lon,p.coordinates[0].lat,p.coordinates[0].lon)<6);
+ return st?st.title:null;
+}
+async function wikiBilde(t){
+ const nk='wiki2:'+t.id+':'+t.navn;
+ try{const c=JSON.parse(localStorage.getItem(nk)||'null');if(c)return c}catch(e){}
+ let res={ingen:true};
+ for(const host of ['no.wikipedia.org','en.wikipedia.org']){
+  const tittel=await finnArtikkel(t,host);if(!tittel)continue;
+  const pi=await wq(host,{action:'query',titles:tittel,prop:'pageimages',piprop:'thumbnail|name',pithumbsize:1000});
+  const pg=Object.values(pi.query?.pages||{})[0];
+  if(!pg?.thumbnail)continue;
+  res={src:pg.thumbnail.source,artikkel:`https://${host}/wiki/${encodeURIComponent(tittel.replace(/ /g,'_'))}`,tittel};
+  try{
+   const ii=await wq(host,{action:'query',titles:'File:'+pg.pageimage,prop:'imageinfo',iiprop:'extmetadata|url'});
+   const inf=Object.values(ii.query?.pages||{})[0]?.imageinfo?.[0];const md=inf?.extmetadata||{};
+   const txt=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.trim();
+   res.foto=txt(md.Artist?.value).slice(0,80);res.lisens=txt(md.LicenseShortName?.value);res.fil=inf?.descriptionurl||'';
+  }catch(e){}
+  break;
+ }
+ try{localStorage.setItem(nk,JSON.stringify(res))}catch(e){}
+ return res;
+}
+let bReq=0,bUrl=null;
+const tryggUrl=u=>/^https:\/\//.test(u||'')?u:'';
+async function visBilde(t){
+ const f=$('bilde'),id=++bReq;
+ if(bUrl){URL.revokeObjectURL(bUrl);bUrl=null}
+ if(!t){f.hidden=true;return}
+ f.hidden=false;$('bImg').removeAttribute('src');$('bImg').hidden=true;$('bTom').textContent='Henter bilde …';$('bTom').hidden=false;$('bTxt').textContent='';$('bFjern').hidden=true;
+ let eget=null;try{eget=await idbOp('get',t.id)}catch(e){}
+ if(id!==bReq)return;
+ if(eget){bUrl=URL.createObjectURL(eget);$('bImg').src=bUrl;$('bImg').alt=t.navn;$('bImg').hidden=false;$('bTom').hidden=true;$('bTxt').textContent='Eget bilde';$('bFjern').hidden=false;return}
+ try{
+  const w=await wikiBilde(t);if(id!==bReq)return;
+  if(w.ingen||!tryggUrl(w.src)){$('bTom').textContent='Fant ikke noe bilde av '+t.navn+' på Wikipedia. Legg gjerne til ditt eget.';return}
+  const img=$('bImg');img.onload=()=>{if(id===bReq){img.hidden=false;$('bTom').hidden=true}};img.onerror=()=>{if(id===bReq)$('bTom').textContent='Bildet kunne ikke lastes.'};
+  img.alt=w.tittel||t.navn;img.src=w.src;
+  const cap=$('bTxt');cap.textContent='';
+  const a=document.createElement('a');a.href=tryggUrl(w.fil)||tryggUrl(w.artikkel);a.target='_blank';a.rel='noopener';
+  a.textContent=['Foto: '+(w.foto||'Wikimedia Commons'),w.lisens].filter(Boolean).join(' · ');cap.append(a);
+  if(w.tittel&&norm(w.tittel)!==norm(t.navn)){cap.append(' — bilde fra artikkelen «'+w.tittel+'»')}
+ }catch(e){if(id===bReq)$('bTom').textContent='Fikk ikke hentet bilde. Sjekk nettforbindelsen.'}
+}
+const krymp=f=>new Promise((ok,nei)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):nei(),'image/jpeg',.85)};i.onerror=()=>{URL.revokeObjectURL(u);nei()};i.src=u});
+$('bEget').addEventListener('click',()=>{if(!edit){$('err').textContent='Lagre turen først, så kan du legge til bilde.';return}$('bFil').click()});
+$('bFil').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!edit)return;try{await idbOp('put',await krymp(f),edit.id);visBilde(edit);toast('Bilde lagret')}catch(err){toast('Kunne ikke lagre bildet')}});
+$('bFjern').addEventListener('click',async()=>{if(!edit)return;try{await idbOp('delete',edit.id)}catch(e){}visBilde(edit)});
+
 function skjema(t,ll){
  edit=t||null;
  $('dlgT').textContent=t?t.navn:'Ny tur';
@@ -265,10 +340,10 @@ function skjema(t,ll){
  const lat=t?t.lat:ll.lat,lon=t?t.lon:ll.lng;
  $('fLat').value=(+lat).toFixed(5);$('fLon').value=(+lon).toFixed(5);lenker(+lat,+lon);
  setStat(t?.status||'plan');hMode();$('del').style.display=t?'':'none';$('err').textContent='';
- vaer(t);
+ vaer(t);visBilde(t);
  $('dlg').classList.add('open');$('frm').scrollTop=0;
 }
-const lukk=()=>{$('dlg').classList.remove('open');vReq++};
+const lukk=()=>{$('dlg').classList.remove('open');vReq++;bReq++};
 $('cancel').addEventListener('click',lukk);
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))lukk()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){lukk();plass(false);$('menyDlg').classList.remove('open')}});
@@ -279,7 +354,7 @@ $('del').addEventListener('click',()=>{
  if(!edit)return;
  if(!slettKlar){slettKlar=true;$('del').textContent='Trykk igjen for å slette';setTimeout(()=>{slettKlar=false;$('del').textContent='Slett'},3000);return}
  slettKlar=false;$('del').textContent='Slett';const id=edit.id;lukk();sel=null;
- turer=turer.filter(t=>t.id!==id);lagreAlt();render();toast('Slettet');
+ turer=turer.filter(t=>t.id!==id);lagreAlt();idbOp('delete',id).catch(()=>{});render();toast('Slettet');
 });
 $('frm').addEventListener('submit',e=>{
  e.preventDefault();
