@@ -9,7 +9,8 @@ window.STARTTURER=[
 "grad": "",
 "dato": "",
 "status": "plan",
-"notat": "Trollstigen, Rauma. Bispeleden fra Trollstigplatået: opp søreggen, ned nordsiden. Klyving og enkel klatring."
+"notat": "Trollstigen, Rauma. Bispeleden fra Trollstigplatået: opp søreggen, ned nordsiden. Klyving og enkel klatring.",
+"bilde": "bilder/bispen.jpg"
 },
 {
 "id": "fannaraki",
@@ -45,7 +46,8 @@ window.STARTTURER=[
 "grad": "",
 "dato": "",
 "status": "plan",
-"notat": "Nissedal, Telemark. Flerteplengders granittklatring, ca. 50 ruter (f.eks. Via Lara 4+, 380 m). Parkering ved Landtaksdammen (bomvei). Mye mygg midtsommers."
+"notat": "Nissedal, Telemark. Flerteplengders granittklatring, ca. 50 ruter (f.eks. Via Lara 4+, 380 m). Parkering ved Landtaksdammen (bomvei). Mye mygg midtsommers.",
+"bilde": "bilder/haegefjell.jpg"
 },
 {
 "id": "hotel-union-geiranger",
@@ -93,7 +95,8 @@ window.STARTTURER=[
 "grad": "",
 "dato": "",
 "status": "plan",
-"notat": "Romsdalen, Rauma. Også kalt Kvanndalstindan / Mjøllnir."
+"notat": "Romsdalen, Rauma. Også kalt Kvanndalstindan / Mjøllnir.",
+"bilde": "bilder/kvanndalstinden.jpg"
 },
 {
 "id": "molladalen",
@@ -105,7 +108,8 @@ window.STARTTURER=[
 "grad": "4+",
 "dato": "",
 "status": "plan",
-"notat": "Klatreområde i Sunnmørsalpene, Ørsta. Dal omkranset av Molladalstindane (Jønshornet, Randers topp, Mohns topp). Bladet ved breen bak Mohns topp. Merket sti fra Melbøsætra/Barstadsætra til Storevatnet (774 moh), kjetting på bratteste parti. Guidebok: «Sunnmøre – Frå tindar til kampesteinar»."
+"notat": "Klatreområde i Sunnmørsalpene, Ørsta. Dal omkranset av Molladalstindane (Jønshornet, Randers topp, Mohns topp). Bladet ved breen bak Mohns topp. Merket sti fra Melbøsætra/Barstadsætra til Storevatnet (774 moh), kjetting på bratteste parti. Guidebok: «Sunnmøre – Frå tindar til kampesteinar».",
+"bilde": "bilder/molladalen.jpg"
 },
 {
 "id": "reka",
@@ -129,7 +133,8 @@ window.STARTTURER=[
 "grad": "",
 "dato": "",
 "status": "plan",
-"notat": "Romsdalen, Rauma."
+"notat": "Romsdalen, Rauma.",
+"bilde": "bilder/romsdalshornet.jpg"
 },
 {
 "id": "stetind",
@@ -153,7 +158,8 @@ window.STARTTURER=[
 "grad": "",
 "dato": "",
 "status": "plan",
-"notat": "Høyeste topp vest i Hurrungane. Lett klatring og eksponert snøflanke på normalruta."
+"notat": "Høyeste topp vest i Hurrungane. Lett klatring og eksponert snøflanke på normalruta.",
+"bilde": "bilder/store-austanbotntind.jpg"
 },
 {
 "id": "store-skagastolstind",
@@ -165,7 +171,8 @@ window.STARTTURER=[
 "grad": "5-",
 "dato": "",
 "status": "plan",
-"notat": "Hurrungane, Norges tredje høyeste fjell. Ofte fra Turtagrø via Skagastølsbu."
+"notat": "Hurrungane, Norges tredje høyeste fjell. Ofte fra Turtagrø via Skagastølsbu.",
+"bilde": "bilder/store-skagastolstind.jpg"
 },
 {
 "id": "store-trolltind",
@@ -214,5 +221,20 @@ window.STARTTURER=[
 "dato": "",
 "status": "plan",
 "notat": "Jotunheimen, nord for Bygdin (Vang). Østre (2120), Midtre (2112) og Vestre Torfinnstind (2095). Øst→vest er normalretning med rappeller; vest→øst krever klatring opp til IV. Start fra Torfinnsbu (båt over Bygdin eller ca. 3 t gange)."
+},
+{
+"id": "store-venjetind",
+"navn": "Store Venjetind",
+"lat": 62.5075,
+"lon": 7.8397,
+"hoyde": "1852",
+"type": "Klatring",
+"grad": "",
+"dato": "",
+"status": "plan",
+"notat": "Romsdalen, Rauma. Høyeste topp i Romsdalsalpene, med småbreer rundt toppen. Ca. 3 km nordøst for Romsdalshornet. Vengedalshytta i Venjesdalen. Førstebestigning 1881 (Slingsby og Vigdal).",
+"bilde": "bilder/store-venjetind.jpg",
+"v": 2
 }
 ];
+window.STARTVERSJON=2;

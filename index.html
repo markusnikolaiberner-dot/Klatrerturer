@@ -180,7 +180,13 @@ let turer,filt='alle',sel=null,edit=null,placing=false,markers={};
 
 /* ---------- lagring ---------- */
 try{turer=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-if(!Array.isArray(turer))turer=(window.STARTTURER||[]).map(t=>({...t}));
+const START=window.STARTTURER||[],SV=window.STARTVERSJON||1;
+if(!Array.isArray(turer)){turer=START.map(t=>({...t}))}
+else{
+ let sv=1;try{sv=+localStorage.getItem(LS+'.sv')||1}catch(e){}
+ for(const s of START){const t=turer.find(x=>x.id===s.id);if(t){if(s.bilde)t.bilde=s.bilde}else if((s.v||1)>sv)turer.push({...s})}
+}
+try{localStorage.setItem(LS+'.sv',SV)}catch(e){}
 const lagreAlt=()=>{try{localStorage.setItem(LS,JSON.stringify(turer))}catch(e){toast('Kunne ikke lagre')}};
 lagreAlt();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -317,6 +323,7 @@ async function visBilde(t){
  let eget=null;try{eget=await idbOp('get',t.id)}catch(e){}
  if(id!==bReq)return;
  if(eget){bUrl=URL.createObjectURL(eget);$('bImg').src=bUrl;$('bImg').alt=t.navn;$('bImg').hidden=false;$('bTom').hidden=true;$('bTxt').textContent='Eget bilde';$('bFjern').hidden=false;return}
+ if(t.bilde&&/^bilder\/[a-z0-9-]+\.jpg$/.test(t.bilde)){const img=$('bImg');img.onload=()=>{if(id===bReq){img.hidden=false;$('bTom').hidden=true}};img.onerror=()=>{if(id===bReq)$('bTom').textContent='Bildet kunne ikke lastes.'};img.alt=t.navn;img.src=t.bilde;$('bTxt').textContent='Eget bilde';return}
  try{
   const w=await wikiBilde(t);if(id!==bReq)return;
   if(w.ingen||!tryggUrl(w.src)){$('bTom').textContent='Fant ikke noe bilde av '+t.navn+' på Wikipedia. Legg gjerne til ditt eget.';return}
