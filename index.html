@@ -177,6 +177,7 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clear
 
 /* ---------- kart ---------- */
 const map=L.map('map',{zoomControl:false,minZoom:4,maxZoom:17,maxBounds:[[52,-8],[74,40]]}).fitBounds([[57.8,4.5],[71.2,31.2]]);
+map.attributionControl.setPrefix(false);
 const kv=l=>`https://cache.kartverket.no/v1/service?layer=${l}&style=default&tilematrixset=webmercator&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix={z}&TileCol={x}&TileRow={y}`;
 const kvRest=l=>`https://cache.kartverket.no/v1/wmts/1.0.0/${l}/default/webmercator/{z}/{y}/{x}.png`;
 const topo=L.tileLayer(kv('topo'),{maxZoom:17,attribution:'© <a href="https://www.kartverket.no">Kartverket</a>'}).addTo(map);
